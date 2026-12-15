@@ -185,26 +185,53 @@ class ClamavPlugin extends GenericPlugin {
 	 * @return boolean|string
 	 */
 	function _clamscanFile($uploadedFile) {
-		if ($this->getClamVersion() && !empty($uploadedFile)) {
-			$output = "";
-			$exitCode = "";
-			$clamAVPath = $this->getSetting(PKPApplication::CONTEXT_SITE, 'clamavPath');
-			$scan = exec($clamAVPath . ' --no-summary -i ' . escapeshellarg($uploadedFile), $output, $exitCode);
-			//process the result
-			switch ($exitCode) {
-				//clean
-				case 0:
-					return false;
-				//virus found!
-				case 1:
-					preg_match('/:(.*)/', $output[0] ?? '', $matches);
-					return trim($matches[1] ?? 'unknown');
-				//failed to scan
-				case 2:
-				default:
-			}
+		$clamAVPath = $this->getSetting(PKPApplication::CONTEXT_SITE, 'clamavPath');
+		if (empty($uploadedFile)) {
+			throw new ClamScanFailureException("no file path given to scan");
 		}
-		throw new ClamScanFailureException("ClamAV failed to scan the file");
+		if (empty($clamAVPath)) {
+			throw new ClamScanFailureException("the 'clamavPath' plugin setting is empty");
+		}
+		if (!is_executable($clamAVPath)) {
+			throw new ClamScanFailureException("'$clamAVPath' does not exist or is not executable");
+		}
+		if (!$this->getClamVersion()) {
+			throw new ClamScanFailureException("'$clamAVPath --version' did not return a ClamAV version string");
+		}
+
+		// Array form: no shell involved, so no escaping needed. stdout and stderr
+		// are read separately so scanner errors can be logged without affecting
+		// parsing of the scan result.
+		$proc = proc_open(
+			[$clamAVPath, '--no-summary', '-i', $uploadedFile],
+			[1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+			$pipes
+		);
+		if (!is_resource($proc)) {
+			throw new ClamScanFailureException("could not start '$clamAVPath'");
+		}
+		$stdout = stream_get_contents($pipes[1]);
+		$stderr = stream_get_contents($pipes[2]);
+		fclose($pipes[1]);
+		fclose($pipes[2]);
+		$exitCode = proc_close($proc);
+
+		//process the result
+		switch ($exitCode) {
+			//clean
+			case 0:
+				return false;
+			//virus found!
+			case 1:
+				preg_match('/:(.*)/', $stdout, $matches);
+				return trim($matches[1] ?? 'unknown');
+			//failed to scan
+			case 2:
+			default:
+				throw new ClamScanFailureException(
+					"'$clamAVPath' exited with code $exitCode: " . trim($stderr . ' ' . $stdout)
+				);
+		}
 	}
 
 	/**
@@ -273,7 +300,7 @@ class ClamavPlugin extends GenericPlugin {
 				return $msg;
 			}
 		}
-		throw new ClamScanFailureException("ClamAV Daemon failed to scan the file");
+		throw new ClamScanFailureException("could not connect to the ClamAV daemon at '$clamavSocketPath'" . ($errorMessage ? " ($errorMessage)" : "") . " or open the file");
 	}
 
 	/**
@@ -345,6 +372,8 @@ class ClamavPlugin extends GenericPlugin {
 			}
 		//if scanning fails, set error to block file submission unless the plugin is in permissive mode
 		} catch (ClamScanFailureException  $e) {
+			// Without this the cause of a failed scan would be invisible to administrators.
+			error_log('ClamAV plugin: scan of file ID ' . $fileId . ' failed: ' . $e->getMessage());
 			$allowUnscanned = $this->getSetting(\PKP\core\PKPApplication::CONTEXT_SITE, 'allowUnscannedFiles');
 			if ($allowUnscanned !== self::UNSCANNED_ALLOW) {
 				$errors['file'] = __(
