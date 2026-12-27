@@ -51,6 +51,8 @@ class ClamavPlugin extends GenericPlugin {
 		if ($success && $this->getEnabled()) {
 			// Enable Clam AV's preprocessing of uploaded files
 			Hook::add('SubmissionFile::validate', array($this, 'clamscanHandleUpload'));
+			// The "Upload File" wizard (workflow, reviewers, author revisions, discussions) does not call SubmissionFile::validate
+			Hook::add('submissionfilesuploadform::validate', array($this, 'clamscanHandleWizardUpload'));
 			// Create handler for AJAX call
 			Hook::add('LoadHandler', array($this, 'setPageHandler'));
 		}
@@ -334,35 +336,63 @@ class ClamavPlugin extends GenericPlugin {
 		if (!file_exists($absolutePath)) {
 			return false;
 		}
+		$error = $this->_getScanError($absolutePath);
+		//If a virus is found, populate Submission::Validate's error array, blocking file submission
+		if ($error !== null) {
+			$errors['file'] = $error;
+		}
+
+		return false;
+	}
+
+	/**
+	 * Hook callback: scan a file uploaded through the "Upload File" wizard with ClamAV, before it is stored
+	 * @see \PKP\controllers\wizard\fileUpload\form\SubmissionFilesUploadForm::validate()
+	 * @param string $hookName
+	 * @param array $args [$form, &$value]
+	 */
+	function clamscanHandleWizardUpload($hookName, $args) {
+		$form = $args[0];
+		$uploadedPath = $_FILES['uploadedFile']['tmp_name'] ?? '';
+		if (!is_uploaded_file($uploadedPath)) {
+			return false;
+		}
+
+		$error = $this->_getScanError($uploadedPath);
+		if ($error !== null) {
+			$form->addError('uploadedFile', $error);
+		}
+
+		return false;
+	}
+
+	/**
+	 * Private helper method to scan a file and get the message to show if it must be blocked
+	 * @param $path string Absolute path to the file
+	 * @return string|null Error message, or null if the file may be uploaded
+	 */
+	function _getScanError($path) {
 		//If using ClamAV daemon 
 		$useSocket = $this->getSetting(\PKP\core\PKPApplication::CONTEXT_SITE, 'clamavUseSocket');
 
 		try {
 			if ($useSocket == true) {
-				$virusName = $this->_clamDaemonFile($absolutePath);
+				$virusName = $this->_clamDaemonFile($path);
 			} else {
-				$virusName = $this->_clamscanFile($absolutePath);
+				$virusName = $this->_clamscanFile($path);
 			}
 		//if scanning fails, set error to block file submission unless the plugin is in permissive mode
 		} catch (ClamScanFailureException  $e) {
 			$allowUnscanned = $this->getSetting(\PKP\core\PKPApplication::CONTEXT_SITE, 'allowUnscannedFiles');
 			if ($allowUnscanned !== self::UNSCANNED_ALLOW) {
-				$errors['file'] = __(
-					'plugins.generic.clamav.error'
-				);
+				return __('plugins.generic.clamav.error');
 			}
-			return false;
+			return null;
 		}
-		//If a virus is found, populate Submission::Validate's error array, blocking file submission
 		if ($virusName !== false) {
-			$errors['file'] = __(
-				'plugins.generic.clamav.uploadBlocked',
-				['threatname' => $virusName]
-			);
-			return false;
+			return __('plugins.generic.clamav.uploadBlocked', ['threatname' => $virusName]);
 		}
-
-		return false;
+		return null;
 	}
 
 	/**
