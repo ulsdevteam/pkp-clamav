@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: Eder Sotto\n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2021-11-12T10:24:49-05:00\n"
+"PO-Revision-Date: 2026-12-27T20:00:00-03:00\n"
+"Language: pt_BR\n"
+
+msgid "plugins.generic.clamav.displayName"
+msgstr "Clam Antivirus"
+
+msgid "plugins.generic.clamav.description"
+msgstr "Integra o OJS ao ClamAV. Cada arquivo enviado na submissão é verificado na hora do envio, e o arquivo com vírus conhecido é recusado."
+
+msgid "plugins.generic.clamav.uploadBlocked"
+msgstr "O antivírus bloqueou este arquivo porque encontrou o vírus \"{$threatname}\"."
+
+msgid "plugins.generic.clamav.error"
+msgstr "O antivírus não conseguiu concluir a verificação deste arquivo."
+
+msgid "plugins.generic.clamav.manager.clamavSettings"
+msgstr "Configurações do ClamAV"
+
+msgid "plugins.generic.clamav.manager.settings.description"
+msgstr "<p>Informe como executar o ClamAV no servidor. O <a href=\"https://www.clamav.net/\">ClamAV</a> precisa estar instalado.</p>"
+
+msgid "plugins.generic.clamav.manager.settings.clamavPath"
+msgstr "Caminho do executável clamscan no servidor."
+
+msgid "plugins.generic.clamav.manager.settings.clamavPathRequired"
+msgstr "O caminho do executável clamscan é obrigatório."
+
+msgid "plugins.generic.clamav.manager.settings.test"
+msgstr "Testar"
+
+msgid "plugins.generic.clamav.manager.settings.version"
+msgstr "Versão do ClamAV encontrada"
+
+msgid "plugins.generic.clamav.manager.settings.noversion"
+msgstr "ClamAV não encontrado."
+
+msgid "plugins.generic.clamav.manager.settings.networkProblem"
+msgstr "Falha ao conectar ao servidor."
+
+msgid "plugins.generic.clamav.manager.settings.clamExecutableVersion"
+msgstr "Versão do ClamAV:"
+
+msgid "plugins.generic.clamav.manager.settings.daemon"
+msgstr "Serviço do ClamAV"
+
+msgid "plugins.generic.clamav.manager.settings.daemon.description"
+msgstr "Se o serviço clamd estiver disponível no servidor, ele pode ser usado no lugar do executável clamscan. O serviço mantém a lista de vírus na memória entre as verificações, o que reduz a espera."
+
+msgid "plugins.generic.clamav.manager.settings.clamavUseSocket"
+msgstr "Conectar ao serviço do ClamAV?"
+
+msgid "plugins.generic.clamav.manager.settings.clamavSocketPath"
+msgstr "Caminho do socket clamd.sock no servidor."
+
+msgid "plugins.generic.clamav.manager.settings.clamSocketVersion"
+msgstr "Versão do ClamAV:"
+
+msgid "plugins.generic.clamav.manager.settings.advanced"
+msgstr "Avançado"
+
+msgid "plugins.generic.clamav.manager.settings.clamavSocketTimeout"
+msgstr "Tempo limite em segundos."
+
+msgid "plugins.generic.clamav.manager.settings.clamavSocketTimeout.units"
+msgstr "segundos"
+
+msgid "plugins.generic.clamav.manager.settings.allowUnscannedFiles"
+msgstr "Aceitar ou bloquear arquivos não verificados?"
+
+msgid "plugins.generic.clamav.manager.settings.allowUnscannedFiles.allow"
+msgstr "Aceitar arquivos não verificados"
+
+msgid "plugins.generic.clamav.manager.settings.allowUnscannedFiles.block"
+msgstr "Bloquear arquivos não verificados"
+
+msgid "plugins.generic.clamav.manager.settings.allowUnscannedFiles.detail"
+msgstr "Se a verificação passar do tempo limite ou der erro, ela não é concluída. Esta opção define o que acontece com esses arquivos. Aceitar: o arquivo é enviado mesmo sem verificação. Bloquear: o arquivo é recusado. Bloquear é mais seguro, mas pode atrapalhar usuários legítimos."
